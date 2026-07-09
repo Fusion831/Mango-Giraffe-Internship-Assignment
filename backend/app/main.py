@@ -1,6 +1,3 @@
-import asyncio
-import sys
-
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -8,7 +5,6 @@ from contextlib import asynccontextmanager
 
 from app.api.router import api_router
 from app.db.session import Base, engine
-from app.models.signature_request import SignatureRequest 
 
 
 @asynccontextmanager
