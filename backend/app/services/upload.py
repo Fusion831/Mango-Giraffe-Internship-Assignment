@@ -32,7 +32,7 @@ class UploadService:
         try:
             document_bytes = await document.read()
         except Exception as e:
-            logger.error(f"Failed to read uploaded file: {e}")
+            logger.exception("Failed to read uploaded file")
             raise HTTPException(
                 status_code=400, detail="Failed to read uploaded file."
             ) from e
@@ -41,7 +41,7 @@ class UploadService:
                 document=document_bytes, name=document.filename
             )
         except SetuClientError as e:
-            logger.error(f"Setu document upload failed: {e.response_body}")
+            logger.exception(f"Setu document upload failed: {e.response_body}")
             raise HTTPException(
                 status_code=502,
                 detail=f"Failed to upload document to Setu: {e}",
@@ -62,7 +62,7 @@ class UploadService:
         try:
             sig_resp = await setu_client.create_signature(request_payload)
         except SetuClientError as e:
-            logger.error(f"Setu signature creation failed: {e.response_body}")
+            logger.exception(f"Setu signature creation failed: {e.response_body}")
             raise HTTPException(
                 status_code=502,
                 detail=f"Failed to initiate signature session: {e}",
@@ -82,7 +82,8 @@ class UploadService:
             await self.db.commit()
             await self.db.refresh(db_req)
         except Exception as e:
-            logger.error(f"Database persistence failed: {e}")
+            await self.db.rollback()
+            logger.exception("Database persistence failed")
             raise HTTPException(
                 status_code=500,
                 detail="Failed to save signature request to the database.",

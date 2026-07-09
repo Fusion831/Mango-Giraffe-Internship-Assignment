@@ -13,3 +13,14 @@ class ContractUploadResponse(BaseModel):
     status: str
     created_at: datetime
     updated_at: datetime
+
+
+class SignatureStatusResponse(BaseModel):
+    """Response model for the /api/signature-status endpoint, returned to the frontend."""
+
+    signatureRequestId: str
+    documentId: str
+    status: str
+    signerStatus: str | None = None
+    signerUrl: str | None = None
+    signedAt: datetime | None = None
