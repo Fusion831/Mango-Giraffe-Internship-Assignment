@@ -29,6 +29,11 @@ class SetuClient:
     def __init__(self):
         self.base_url = settings.SETU_BASE_URL
         self.headers = settings.setu_headers
+        self.client = httpx.AsyncClient(
+            base_url=self.base_url,
+            headers=self.headers,
+            timeout=30.0,
+        )
 
     def _handle_response(self, response: httpx.Response) -> dict:
         """Helper to validate the response and parse JSON."""
@@ -64,13 +69,11 @@ class SetuClient:
             data["password"] = password
 
         try:
-            async with httpx.AsyncClient() as client:
-                response = await client.post(
-                    f"{self.base_url}/api/documents",
-                    headers=self.headers,
-                    files=files,
-                    data=data,
-                )
+            response = await self.client.post(
+                "/api/documents",
+                files=files,
+                data=data,
+            )
             result = self._handle_response(response)
             return UploadDocumentResponse(**result)
         except httpx.RequestError as e:
@@ -81,12 +84,10 @@ class SetuClient:
     ) -> SignatureRequestResponse:
         """Creates a signature request for one or more signers."""
         try:
-            async with httpx.AsyncClient() as client:
-                response = await client.post(
-                    f"{self.base_url}/api/signature",
-                    headers={**self.headers, "Content-Type": "application/json"},
-                    json=request.model_dump(exclude_none=True),
-                )
+            response = await self.client.post(
+                "/api/signature",
+                json=request.model_dump(exclude_none=True),
+            )
             result = self._handle_response(response)
             return SignatureRequestResponse(**result)
         except httpx.RequestError as e:
@@ -97,11 +98,9 @@ class SetuClient:
     async def get_signature_status(self, request_id: str) -> SignatureRequestResponse:
         """Fetches the current status of a signature request."""
         try:
-            async with httpx.AsyncClient() as client:
-                response = await client.get(
-                    f"{self.base_url}/api/signature/{request_id}",
-                    headers=self.headers,
-                )
+            response = await self.client.get(
+                f"/api/signature/{request_id}",
+            )
             result = self._handle_response(response)
             return SignatureRequestResponse(**result)
         except httpx.RequestError as e:
@@ -112,14 +111,16 @@ class SetuClient:
     async def get_download_url(self, request_id: str) -> GetDownloadUrlResponse:
         """Generates a temporary pre-signed S3 download URL for the signed document."""
         try:
-            async with httpx.AsyncClient() as client:
-                response = await client.get(
-                    f"{self.base_url}/api/signature/{request_id}/download",
-                    headers=self.headers,
-                )
+            response = await self.client.get(
+                f"/api/signature/{request_id}/download",
+            )
             result = self._handle_response(response)
             return GetDownloadUrlResponse(**result)
         except httpx.RequestError as e:
             raise SetuClientError(
                 message=f"Network error during download URL generation: {e}"
             ) from e
+
+
+# Singleton instance to be reused across the application
+setu_client = SetuClient()

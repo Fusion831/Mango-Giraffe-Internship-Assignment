@@ -4,15 +4,18 @@ from fastapi.middleware.cors import CORSMiddleware
 from contextlib import asynccontextmanager
 
 from app.api.router import api_router
+from app.clients.setu import setu_client
 from app.db.session import Base, engine
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    """Lifespan event handler that automatically initializes database tables on startup."""
+    """Lifespan event handler that automatically initializes database tables on startup and cleans up clients on shutdown."""
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
     yield
+    # Cleanup client connections on shutdown
+    await setu_client.client.aclose()
 
 
 app = FastAPI(
