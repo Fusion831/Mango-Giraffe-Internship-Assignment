@@ -1,5 +1,5 @@
 import io
-from fastapi import APIRouter, Depends, File, Form, UploadFile
+from fastapi import APIRouter, Depends, File, Form, UploadFile, Path
 from fastapi.responses import StreamingResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -15,9 +15,9 @@ router = APIRouter()
 @router.post("/upload-contract", response_model=ContractUploadResponse)
 async def upload_contract(
     document: UploadFile = File(...),
-    signer_identifier: str = Form(...),
-    signer_display_name: str = Form(...),
-    redirect_url: str = Form(...),
+    signer_identifier: str = Form("9876543210"),
+    signer_display_name: str = Form("Ian Fernandes"),
+    redirect_url: str = Form("https://google.com"),
     db: AsyncSession = Depends(get_db),
 ):
     """Uploads a contract PDF and initiates a Setu Aadhaar eSign session."""
@@ -35,7 +35,7 @@ async def upload_contract(
     response_model=SignatureStatusResponse,
 )
 async def get_signature_status(
-    signature_request_id: str,
+    signature_request_id: str = Path(..., examples=["mock-sig-req-123"]),
     db: AsyncSession = Depends(get_db),
 ):
     """Retrieves the latest signature status from Setu, updates internal DB, and returns status details."""
@@ -45,7 +45,7 @@ async def get_signature_status(
 
 @router.get("/download/{signature_request_id}")
 async def download_contract(
-    signature_request_id: str,
+    signature_request_id: str = Path(..., examples=["mock-sig-req-123"]),
     db: AsyncSession = Depends(get_db),
 ):
     """Downloads the signed PDF and streams it directly to the client as an attachment."""

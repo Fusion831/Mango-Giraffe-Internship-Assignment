@@ -241,6 +241,21 @@ def test_download_contract_success(
     )
 
     # 2. Mock download client & S3 call
+    mock_download_setu_client.get_signature_status = AsyncMock(
+        return_value=SignatureRequestResponse(
+            id=sig_req_id,
+            documentId="mock-doc-123",
+            status="sign_completed",
+            signers=[
+                SignerResponse(
+                    id="mock-signer-789",
+                    identifier="9876543210",
+                    displayName="Ian Fernandes",
+                    status="signed",
+                )
+            ],
+        )
+    )
     mock_download_setu_client.get_download_url = AsyncMock(
         return_value=GetDownloadUrlResponse(
             downloadUrl="https://s3.amazonaws.com/mock-bucket/signed.pdf",
@@ -286,7 +301,7 @@ def test_download_contract_success(
             )
 
 
-def test_download_contract_not_complete(mock_setu_client):
+def test_download_contract_not_complete(mock_setu_client, mock_download_setu_client):
     """Test downloading a contract that is not signed returns a 400 Bad Request."""
     sig_req_id = f"mock-sig-req-dl-fail-{uuid.uuid4()}"
 
@@ -313,6 +328,22 @@ def test_download_contract_not_complete(mock_setu_client):
                     displayName="Ian Fernandes",
                     status="pending",
                     url="https://example.com",
+                )
+            ],
+        )
+    )
+
+    mock_download_setu_client.get_signature_status = AsyncMock(
+        return_value=SignatureRequestResponse(
+            id=sig_req_id,
+            documentId="mock-doc-123",
+            status="sign_initiated",
+            signers=[
+                SignerResponse(
+                    id="mock-signer-789",
+                    identifier="9876543210",
+                    displayName="Ian Fernandes",
+                    status="pending",
                 )
             ],
         )
@@ -392,6 +423,21 @@ def test_download_contract_failed_setu_download(
         )
     )
 
+    mock_download_setu_client.get_signature_status = AsyncMock(
+        return_value=SignatureRequestResponse(
+            id=sig_req_id,
+            documentId="mock-doc-123",
+            status="sign_completed",
+            signers=[
+                SignerResponse(
+                    id="mock-signer-789",
+                    identifier="9876543210",
+                    displayName="Ian Fernandes",
+                    status="signed",
+                )
+            ],
+        )
+    )
     mock_download_setu_client.get_download_url = AsyncMock(
         return_value=GetDownloadUrlResponse(
             downloadUrl="https://s3.amazonaws.com/mock-bucket/signed.pdf",

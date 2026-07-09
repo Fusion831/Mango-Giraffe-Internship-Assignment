@@ -122,5 +122,4 @@ class SetuClient:
             ) from e
 
 
-# Singleton instance to be reused across the application
 setu_client = SetuClient()

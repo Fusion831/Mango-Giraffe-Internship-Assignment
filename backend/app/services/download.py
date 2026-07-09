@@ -19,8 +19,8 @@ class DownloadService:
     async def download_signed_document(
         self, signature_request_id: str
     ) -> tuple[bytes, str]:
-        """Validates signing completion, requests download URL from Setu, downloads document, and returns bytes."""
-        
+        """Fetches latest status from Setu, synchronizes DB, and downloads document if signed."""
+        # 1. Lookup SignatureRequest in PostgreSQL
         stmt = select(SignatureRequest).where(
             SignatureRequest.signature_request_id == signature_request_id
         )
@@ -32,11 +32,38 @@ class DownloadService:
                 status_code=404,
                 detail=f"Signature request '{signature_request_id}' not found in the database.",
             )
-        if db_req.status != "sign_completed":
+
+        # 2. Fetch the latest signature status from Setu
+        try:
+            sig_resp = await setu_client.get_signature_status(signature_request_id)
+            latest_status = sig_resp.status
+        except SetuClientError as e:
+            logger.exception(
+                f"Failed to check status for signature request '{signature_request_id}' on Setu: {e.response_body}"
+            )
+            raise HTTPException(
+                status_code=502,
+                detail=f"Failed to fetch signature status from Setu: {e}",
+            ) from e
+
+        # 3. Synchronize status in database if different
+        if db_req.status != latest_status:
+            db_req.status = latest_status
+            try:
+                await self.db.commit()
+                await self.db.refresh(db_req)
+            except Exception:
+                await self.db.rollback()
+                logger.exception("Failed to update status in database")
+
+        # 4. Verify signature status is completed
+        if latest_status not in ("sign_complete", "sign_completed"):
             raise HTTPException(
                 status_code=400,
                 detail="Only signed documents can be downloaded. Please verify the signing process is complete first.",
             )
+
+        # 5. Retrieve pre-signed S3 download URL from Setu
         try:
             download_resp = await setu_client.get_download_url(signature_request_id)
             download_url = download_resp.downloadUrl
@@ -48,6 +75,8 @@ class DownloadService:
                 status_code=502,
                 detail=f"Failed to generate download URL from Setu: {e}",
             ) from e
+
+        # 6. Proxy download the PDF from Setu (S3) using a clean HTTP client
         try:
             async with httpx.AsyncClient(timeout=30.0) as http_client:
                 response = await http_client.get(download_url)
