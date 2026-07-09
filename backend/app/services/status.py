@@ -57,7 +57,7 @@ class StatusService:
                 await self.db.rollback()
                 logger.exception("Failed to update status in database")
 
-        # 4. Construct client-friendly response.
+        
         # Currently, only single-signer flows are supported, so we extract the first signer's info.
         signer = sig_resp.signers[0] if sig_resp.signers else None
         signer_status = signer.status if signer else None

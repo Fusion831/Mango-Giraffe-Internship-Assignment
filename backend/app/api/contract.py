@@ -1,8 +1,11 @@
+import io
 from fastapi import APIRouter, Depends, File, Form, UploadFile
+from fastapi.responses import StreamingResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db.session import get_db
 from app.schemas.contract import ContractUploadResponse, SignatureStatusResponse
+from app.services.download import DownloadService
 from app.services.status import StatusService
 from app.services.upload import UploadService
 
@@ -38,3 +41,20 @@ async def get_signature_status(
     """Retrieves the latest signature status from Setu, updates internal DB, and returns status details."""
     service = StatusService(db)
     return await service.get_latest_status(signature_request_id)
+
+
+@router.get("/download/{signature_request_id}")
+async def download_contract(
+    signature_request_id: str,
+    db: AsyncSession = Depends(get_db),
+):
+    """Downloads the signed PDF and streams it directly to the client as an attachment."""
+    service = DownloadService(db)
+    pdf_bytes, filename = await service.download_signed_document(signature_request_id)
+
+    headers = {"Content-Disposition": f'attachment; filename="{filename}"'}
+    return StreamingResponse(
+        io.BytesIO(pdf_bytes),
+        media_type="application/pdf",
+        headers=headers,
+    )
