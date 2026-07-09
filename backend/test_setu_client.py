@@ -64,7 +64,6 @@ async def main():
             print(f"Response: {e.response_body}")
             return
 
-        
         print("\n--- 2. Testing create_signature ---")
         signer = SignerRequest(
             identifier="9876543210",
@@ -91,7 +90,6 @@ async def main():
             print(f"Response: {e.response_body}")
             return
 
-        
         print("\n--- 3. Testing get_signature_status ---")
         try:
             status_resp = await client.get_signature_status(sig_resp.id)
