@@ -1,3 +1,4 @@
+from datetime import datetime
 from pydantic import BaseModel
 
 
@@ -7,7 +8,7 @@ class UploadDocumentResponse(BaseModel):
     documentType: str
     id: str
     name: str
-    validUpto: str
+    validUpto: datetime
     traceId: str
 
 
@@ -45,32 +46,32 @@ class SignatureDetails(BaseModel):
     birthYear: str
     gender: str
     postalCode: str
-    timeStamp: str
+    timeStamp: datetime
+    photoHash: str | None = None
 
 
 class SignerResponse(BaseModel):
-    """Response model for individual signer status."""
+    """Response model for individual signer status returned by Setu API."""
 
+    id: str
+    identifier: str
+    displayName: str
+    birthYear: str | None = None
     status: str
     url: str | None = None
+    errCode: str | None = None
+    location: str | None = None
     signatureDetails: SignatureDetails | None = None
 
 
-class CreateSignatureResponse(BaseModel):
-    """Response schema for the create signature request endpoint."""
+class SignatureRequestResponse(BaseModel):
+    """Consolidated response schema for signature creation and status checking."""
 
-    documentId: str
     id: str
-    redirectUrl: str
+    documentId: str | None = None
+    redirectUrl: str | None = None
     status: str
-    traceId: str
-    signers: list[SignerResponse]
-
-
-class GetSignatureStatusResponse(BaseModel):
-    """Response schema for fetching the status of a signature request."""
-
-    status: str
+    traceId: str | None = None
     signers: list[SignerResponse]
 
 
@@ -79,5 +80,5 @@ class GetDownloadUrlResponse(BaseModel):
 
     downloadUrl: str
     id: str
-    validUpto: str
+    validUpto: datetime
     traceId: str

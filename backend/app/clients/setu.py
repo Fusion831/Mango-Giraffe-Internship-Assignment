@@ -3,9 +3,8 @@ import httpx
 from app.core.config import settings
 from app.schemas.setu import (
     CreateSignatureRequest,
-    CreateSignatureResponse,
     GetDownloadUrlResponse,
-    GetSignatureStatusResponse,
+    SignatureRequestResponse,
     UploadDocumentResponse,
 )
 
@@ -79,7 +78,7 @@ class SetuClient:
 
     async def create_signature(
         self, request: CreateSignatureRequest
-    ) -> CreateSignatureResponse:
+    ) -> SignatureRequestResponse:
         """Creates a signature request for one or more signers."""
         try:
             async with httpx.AsyncClient() as client:
@@ -89,13 +88,13 @@ class SetuClient:
                     json=request.model_dump(exclude_none=True),
                 )
             result = self._handle_response(response)
-            return CreateSignatureResponse(**result)
+            return SignatureRequestResponse(**result)
         except httpx.RequestError as e:
             raise SetuClientError(
                 message=f"Network error during signature creation: {e}"
             ) from e
 
-    async def get_signature_status(self, request_id: str) -> GetSignatureStatusResponse:
+    async def get_signature_status(self, request_id: str) -> SignatureRequestResponse:
         """Fetches the current status of a signature request."""
         try:
             async with httpx.AsyncClient() as client:
@@ -104,7 +103,7 @@ class SetuClient:
                     headers=self.headers,
                 )
             result = self._handle_response(response)
-            return GetSignatureStatusResponse(**result)
+            return SignatureRequestResponse(**result)
         except httpx.RequestError as e:
             raise SetuClientError(
                 message=f"Network error during status check: {e}"
