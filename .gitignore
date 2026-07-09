@@ -2,3 +2,5 @@ context/
 
 venv/
 .venv/
+
+.env
