@@ -1,0 +1,211 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-background: var(--bg-primary);
+  --color-foreground: var(--text-primary);
+  
+  --font-sans: var(--font-inter), sans-serif;
+  --font-serif: var(--font-playfair), serif;
+
+  --color-primary: var(--navy);
+  --color-primary-foreground: var(--text-inverse);
+  
+  --color-card: var(--bg-card);
+  --color-card-foreground: var(--text-primary);
+  
+  --color-border: var(--border-subtle);
+  
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 12px;
+}
+
+:root {
+  /* Backgrounds */
+  --bg-primary: #FAFAF8;
+  --bg-card: #FFFFFF;
+  --bg-input: #F5F5F3;
+  --bg-hover: #F0F0EE;
+
+  /* Text */
+  --text-primary: #1A1A1A;
+  --text-secondary: #6B6B66;
+  --text-tertiary: #8A8A88;
+  --text-inverse: #FFFFFF;
+
+  /* Brand */
+  --navy: #0F2B5B;
+  --navy-hover: #1A3A6E;
+  --accent: #C4704B;
+  --accent-subtle: #F5E6DE;
+
+  /* Semantic */
+  --success: #2D6A4F;
+  --success-bg: #E8F5E9;
+  --warning: #B8860B;
+  --error: #C0392B;
+  --error-bg: #FDEDEC;
+
+  /* Borders */
+  --border-subtle: #E8E8E6;
+  --border-focus: #0F2B5B;
+
+  /* Shadows */
+  --shadow-card: 0 1px 2px rgba(0,0,0,0.04), 0 4px 8px rgba(0,0,0,0.02);
+  --shadow-card-hover: 0 2px 4px rgba(0,0,0,0.06), 0 8px 16px rgba(0,0,0,0.04);
+  --shadow-dropdown: 0 4px 12px rgba(0,0,0,0.08);
+  --shadow-focus: 0 0 0 3px rgba(15,43,91,0.12);
+}
+
+@layer base {
+  * {
+    border-color: var(--border-subtle);
+    outline-color: rgba(15, 43, 91, 0.5);
+  }
+  body {
+    background-color: var(--bg-primary);
+    color: var(--text-secondary);
+    font-family: var(--font-inter), sans-serif;
+    font-size: 14px;
+    line-height: 1.6;
+    overflow-x: hidden;
+  }
+  
+  /* Typography Classes mapping the Design System spec */
+  h1 {
+    font-family: var(--font-playfair), serif;
+    font-size: 36px;
+    font-weight: 500;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+    color: var(--text-primary);
+  }
+  
+  h2 {
+    font-family: var(--font-playfair), serif;
+    font-size: 24px;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+    line-height: 1.3;
+    color: var(--text-primary);
+  }
+
+  h3 {
+    font-family: var(--font-playfair), serif;
+    font-size: 18px;
+    font-weight: 500;
+    letter-spacing: -0.01em;
+    line-height: 1.4;
+    color: var(--text-primary);
+  }
+  
+  label {
+    font-size: 11px;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--text-tertiary);
+  }
+}
+
+/* Scrollbar Customization */
+::-webkit-scrollbar {
+  width: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #D8D8D6;
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #8A8A88;
+}
+
+/* Animations */
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes slideUp {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes pulseDot {
+  0% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1.2);
+    opacity: 0.7;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.animate-fade-in {
+  animation: fadeIn 200ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-slide-up {
+  animation: slideUp 250ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-pulse-dot {
+  animation: pulseDot 2s ease-in-out infinite;
+}
+
+.folded-corner {
+  position: relative;
+}
+.folded-corner::after {
+  content: '';
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  width: 0;
+  height: 0;
+  border-top: 16px solid #E8E8E6;
+  border-left: 16px solid transparent;
+  box-shadow: -1px -1px 2px rgba(0, 0, 0, 0.03);
+}
+
+@keyframes bobPen {
+  0%, 100% {
+    transform: translateY(-2px);
+  }
+  50% {
+    transform: translateY(2px);
+  }
+}
+.animate-bob-pen {
+  animation: bobPen 3s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-in,
+  .animate-slide-up,
+  .animate-pulse-dot,
+  .animate-bob-pen {
+    animation: none !important;
+    transform: none !important;
+    opacity: 1 !important;
+  }
+}
