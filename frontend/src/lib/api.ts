@@ -17,10 +17,68 @@ export interface SignatureStatusResponse {
   signedAt: string | null;
 }
 
-async function safeFetch(url: string, init?: RequestInit): Promise<Response> {
+// TEMP DEBUG
+function logRequest(url: string, init?: RequestInit) {
+  console.log("========== TEMP DEBUG: API REQUEST ==========");
+  console.log(`URL: ${url}`);
+  console.log(`Method: ${init?.method || "GET"}`);
+  
+  if (init?.body) {
+    if (init.body instanceof FormData) {
+      console.log("Body Type: FormData");
+      init.body.forEach((value, key) => {
+        if (value instanceof File) {
+          console.log(`Field: ${key} (File -> Name: ${value.name}, Type: ${value.type}, Size: ${value.size} bytes)`);
+        } else {
+          console.log(`Field: ${key}: ${value}`);
+        }
+      });
+    } else {
+      console.log(`Body: ${init.body}`);
+    }
+  }
+  console.log("=============================================");
+}
+
+async function logResponse(url: string, response: Response) {
+  console.log("========== TEMP DEBUG: API RESPONSE ==========");
+  console.log(`URL: ${url}`);
+  console.log(`HTTP Status: ${response.status}`);
+  
   try {
-    return await fetch(url, init);
+    const clone = response.clone();
+    const contentType = response.headers.get("content-type");
+    if (contentType && contentType.includes("application/json")) {
+      const jsonBody = await clone.json();
+      console.log("JSON Body:", jsonBody);
+    } else {
+      const textBody = await clone.text();
+      console.log("Text Body:", textBody.slice(0, 1000));
+    }
+  } catch (e) {
+    console.log("Error reading response body for logs:", e);
+  }
+  console.log("==============================================");
+}
+// TEMP DEBUG
+
+async function safeFetch(url: string, init?: RequestInit): Promise<Response> {
+  // TEMP DEBUG
+  logRequest(url, init);
+  // TEMP DEBUG
+  try {
+    const response = await fetch(url, init);
+    // TEMP DEBUG
+    await logResponse(url, response);
+    // TEMP DEBUG
+    return response;
   } catch (error) {
+    // TEMP DEBUG
+    console.error("========== TEMP DEBUG: API NETWORK ERROR ==========");
+    console.error(`URL: ${url}`);
+    console.error("Network Error:", error);
+    console.error("===================================================");
+    // TEMP DEBUG
     throw new Error("Unable to connect to the backend server. Please check your internet connection or try again later.");
   }
 }
