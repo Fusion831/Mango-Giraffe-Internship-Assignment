@@ -42,7 +42,7 @@ class SetuClient:
         )
 
     # TEMP DEBUG
-    def _log_request(
+    def _print_request(
         self,
         method: str,
         path: str,
@@ -52,9 +52,9 @@ class SetuClient:
         data: dict | None = None,
     ):
         full_url = f"{self.base_url}{path}"
-        logger.info("========== TEMP DEBUG: SETU REQUEST ==========")
-        logger.info(f"Method: {method}")
-        logger.info(f"Full URL: {full_url}")
+        print("========== TEMP DEBUG: OUTGOING REQUEST DETAILS ==========", flush=True)
+        print(f"Request URL: {full_url}", flush=True)
+        print(f"Request Method: {method}", flush=True)
         
         req_headers = {**self.headers}
         if headers:
@@ -66,92 +66,58 @@ class SetuClient:
                 masked_headers[k] = "********"
             else:
                 masked_headers[k] = v
-        logger.info(f"Headers: {masked_headers}")
+                
+        print(f"Host: {masked_headers.get('Host') or masked_headers.get('host')}", flush=True)
+        print(f"Accept: {masked_headers.get('Accept') or masked_headers.get('accept')}", flush=True)
+        print(f"User-Agent: {masked_headers.get('User-Agent') or masked_headers.get('user-agent')}", flush=True)
+        print(f"Content-Type: {masked_headers.get('Content-Type') or masked_headers.get('content-type')}", flush=True)
+        print(f"x-client-id: {masked_headers.get('x-client-id')}", flush=True)
+        print(f"x-product-instance-id: {masked_headers.get('x-product-instance-id')}", flush=True)
+        print(f"Full Headers (masked): {masked_headers}", flush=True)
         
         if json_body is not None:
-            logger.info("Content-Type: application/json")
-            logger.info(f"Body: {json_body}")
+            print(f"Body: {json_body}", flush=True)
         elif files is not None:
-            logger.info("Content-Type: multipart/form-data")
             for field_name, file_info in files.items():
                 if isinstance(file_info, tuple) and len(file_info) >= 3:
                     fname, fcontent, ftype = file_info
                     fsize = len(fcontent) if isinstance(fcontent, bytes) else "unknown"
-                    logger.info(f"Multipart field: {field_name} (Filename: {fname}, Size: {fsize} bytes, Type: {ftype})")
-                else:
-                    logger.info(f"Multipart field: {field_name}")
+                    print(f"Multipart field: {field_name} (Filename: {fname}, Size: {fsize} bytes, Type: {ftype})", flush=True)
             if data:
-                logger.info(f"Multipart form data: {data}")
-        else:
-            logger.info("Content-Type: None")
-        logger.info("==============================================")
+                print(f"Multipart data: {data}", flush=True)
+        print("==========================================================", flush=True)
 
-    def _log_response(self, response: httpx.Response):
-        logger.info("========== TEMP DEBUG: SETU RESPONSE ==========")
-        logger.info(f"Status Code: {response.status_code}")
-        logger.info(f"Headers: {dict(response.headers)}")
-        logger.info(f"Raw Response Body: {response.text}")
-        try:
-            body_json = response.json()
-            logger.info(f"Parsed JSON: {body_json}")
-        except Exception as e:
-            logger.info(f"JSON parsing failed: {e}")
-        logger.info("===============================================")
-
-    def _log_exception(self, endpoint: str, url: str, e: SetuClientError):
-        logger.error("========== TEMP DEBUG: SETU CLIENT EXCEPTION ==========")
-        logger.error(f"Endpoint: {endpoint}")
-        logger.error(f"URL: {url}")
-        logger.error(f"Status Code: {e.status_code}")
-        logger.error(f"Response Body: {e.response_body}")
-        logger.error(f"Exception message: {e}")
-        logger.error("======================================================")
+    def _print_response(self, response: httpx.Response):
+        print("========== TEMP DEBUG: SETU RESPONSE ==========", flush=True)
+        print(f"Status Code: {response.status_code}", flush=True)
+        print(f"Response Headers: {dict(response.headers)}", flush=True)
+        print(f"Raw Response Body: {response.text}", flush=True)
+        if not response.text:
+            print("SETU EMPTY BODY RESPONSE HEADERS:", flush=True)
+            print(response.headers, flush=True)
+            print("SETU EMPTY BODY RESPONSE CONTENT:", flush=True)
+            print(response.content, flush=True)
+            print("========== TEMP DEBUG: CREDENTIAL CHECK ON EMPTY BODY ==========", flush=True)
+            print(f"SETU_BASE_URL: {settings.SETU_BASE_URL}", flush=True)
+            print(f"SETU_CLIENT_ID repr: {repr(settings.SETU_CLIENT_ID)}", flush=True)
+            print(f"SETU_PRODUCT_INSTANCE_ID repr: {repr(settings.SETU_PRODUCT_INSTANCE_ID)}", flush=True)
+            print(f"SETU_CLIENT_SECRET bool: {bool(settings.SETU_CLIENT_SECRET)}", flush=True)
+            print("================================================================", flush=True)
+        print("===============================================", flush=True)
     # TEMP DEBUG
 
     def _handle_response(self, response: httpx.Response, endpoint: str) -> dict:
         """Helper to validate the response and parse JSON."""
         # TEMP DEBUG
-        try:
-            req = response.request
-            masked_req_headers = {}
-            for k, v in req.headers.items():
-                if k.lower() == "x-client-secret":
-                    masked_req_headers[k] = "********"
-                else:
-                    masked_req_headers[k] = v
-            logger.info("========== TEMP DEBUG: OUTGOING REQUEST DETAILS ==========")
-            logger.info(f"Request URL: {req.url}")
-            logger.info(f"Request Method: {req.method}")
-            logger.info(f"Host: {masked_req_headers.get('Host') or masked_req_headers.get('host')}")
-            logger.info(f"Accept: {masked_req_headers.get('Accept') or masked_req_headers.get('accept')}")
-            logger.info(f"User-Agent: {masked_req_headers.get('User-Agent') or masked_req_headers.get('user-agent')}")
-            logger.info(f"Content-Type: {masked_req_headers.get('Content-Type') or masked_req_headers.get('content-type')}")
-            logger.info(f"x-client-id: {masked_req_headers.get('x-client-id')}")
-            logger.info(f"x-product-instance-id: {masked_req_headers.get('x-product-instance-id')}")
-            logger.info("==========================================================")
-        except Exception as log_err:
-            logger.error(f"Failed to log request details: {log_err}")
-
-        self._log_response(response)
+        self._print_response(response)
         # TEMP DEBUG
         try:
             response.raise_for_status()
             return response.json()
         except httpx.HTTPStatusError as e:
             # TEMP DEBUG
-            logger.error("SETU RESPONSE:")
-            logger.error(response.text)
-            if not response.text:
-                logger.error("SETU EMPTY BODY RESPONSE HEADERS:")
-                logger.error(response.headers)
-                logger.error("SETU EMPTY BODY RESPONSE CONTENT:")
-                logger.error(response.content)
-                logger.info("========== TEMP DEBUG: CREDENTIAL CHECK ON EMPTY BODY ==========")
-                logger.info(f"SETU_BASE_URL: {settings.SETU_BASE_URL}")
-                logger.info(f"SETU_CLIENT_ID repr: {repr(settings.SETU_CLIENT_ID)}")
-                logger.info(f"SETU_PRODUCT_INSTANCE_ID repr: {repr(settings.SETU_PRODUCT_INSTANCE_ID)}")
-                logger.info(f"SETU_CLIENT_SECRET bool: {bool(settings.SETU_CLIENT_SECRET)}")
-                logger.info("================================================================")
+            print("SETU RESPONSE (HTTPStatusError):", flush=True)
+            print(response.text, flush=True)
             raise SetuClientError(
                 message=response.text or "Empty response body from Setu",
                 status_code=response.status_code,
@@ -160,14 +126,13 @@ class SetuClient:
             # TEMP DEBUG
         except Exception as e:
             # TEMP DEBUG
-            err = SetuClientError(
+            print(f"Failed to parse Setu API response: {e}", flush=True)
+            # TEMP DEBUG
+            raise SetuClientError(
                 message=f"Failed to parse Setu API response: {e}",
                 status_code=response.status_code,
                 response_body=response.text,
-            )
-            self._log_exception(endpoint, str(response.url), err)
-            raise err from e
-            # TEMP DEBUG
+            ) from e
 
     async def upload_document(
         self, document: bytes, name: str, password: str | None = None
@@ -185,7 +150,7 @@ class SetuClient:
             data["password"] = password
 
         # TEMP DEBUG
-        self._log_request("POST", "/api/documents", files=files, data=data)
+        self._print_request("POST", "/api/documents", files=files, data=data)
         # TEMP DEBUG
 
         try:
@@ -198,10 +163,9 @@ class SetuClient:
             return UploadDocumentResponse(**result)
         except httpx.RequestError as e:
             # TEMP DEBUG
-            err = SetuClientError(message=f"Network error during upload: {e}")
-            self._log_exception("/api/documents", f"{self.base_url}/api/documents", err)
-            raise err from e
+            print(f"Network error during upload: {e}", flush=True)
             # TEMP DEBUG
+            raise SetuClientError(message=f"Network error during upload: {e}") from e
 
     async def create_signature(
         self, request: CreateSignatureRequest
@@ -209,7 +173,7 @@ class SetuClient:
         """Creates a signature request for one or more signers."""
         json_data = request.model_dump(exclude_none=True)
         # TEMP DEBUG
-        self._log_request("POST", "/api/signature", json_body=json_data)
+        self._print_request("POST", "/api/signature", json_body=json_data)
         # TEMP DEBUG
         try:
             response = await self.client.post(
@@ -220,17 +184,16 @@ class SetuClient:
             return SignatureRequestResponse(**result)
         except httpx.RequestError as e:
             # TEMP DEBUG
-            err = SetuClientError(
-                message=f"Network error during signature creation: {e}"
-            )
-            self._log_exception("/api/signature", f"{self.base_url}/api/signature", err)
-            raise err from e
+            print(f"Network error during signature creation: {e}", flush=True)
             # TEMP DEBUG
+            raise SetuClientError(
+                message=f"Network error during signature creation: {e}"
+            ) from e
 
     async def get_signature_status(self, request_id: str) -> SignatureRequestResponse:
         """Fetches the current status of a signature request."""
         # TEMP DEBUG
-        self._log_request("GET", f"/api/signature/{request_id}")
+        self._print_request("GET", f"/api/signature/{request_id}")
         # TEMP DEBUG
         try:
             response = await self.client.get(
@@ -240,17 +203,16 @@ class SetuClient:
             return SignatureRequestResponse(**result)
         except httpx.RequestError as e:
             # TEMP DEBUG
-            err = SetuClientError(
-                message=f"Network error during status check: {e}"
-            )
-            self._log_exception(f"/api/signature/{request_id}", f"{self.base_url}/api/signature/{request_id}", err)
-            raise err from e
+            print(f"Network error during status check: {e}", flush=True)
             # TEMP DEBUG
+            raise SetuClientError(
+                message=f"Network error during status check: {e}"
+            ) from e
 
     async def get_download_url(self, request_id: str) -> GetDownloadUrlResponse:
         """Generates a temporary pre-signed S3 download URL for the signed document."""
         # TEMP DEBUG
-        self._log_request("GET", f"/api/signature/{request_id}/download")
+        self._print_request("GET", f"/api/signature/{request_id}/download")
         # TEMP DEBUG
         try:
             response = await self.client.get(
@@ -260,12 +222,11 @@ class SetuClient:
             return GetDownloadUrlResponse(**result)
         except httpx.RequestError as e:
             # TEMP DEBUG
-            err = SetuClientError(
-                message=f"Network error during download URL generation: {e}"
-            )
-            self._log_exception(f"/api/signature/{request_id}/download", f"{self.base_url}/api/signature/{request_id}/download", err)
-            raise err from e
+            print(f"Network error during download URL generation: {e}", flush=True)
             # TEMP DEBUG
+            raise SetuClientError(
+                message=f"Network error during download URL generation: {e}"
+            ) from e
 
 
 setu_client = SetuClient()
