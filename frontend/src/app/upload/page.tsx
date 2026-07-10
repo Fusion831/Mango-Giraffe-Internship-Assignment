@@ -7,7 +7,7 @@ import { FileUpload } from "@/components/FileUpload";
 import { LoadingSpinner } from "@/components/LoadingSpinner";
 import { useToast } from "@/components/Toast";
 import { PageFooter } from "@/components/PageFooter";
-import { uploadContract } from "@/lib/api";
+import { uploadContract, getFriendlyErrorMessage } from "@/lib/api";
 import { saveRecentRequests, loadRecentRequests } from "@/lib/utils";
 import { staggerContainer, fadeUp } from "@/lib/animations";
 import { CheckCircle, Copy, Check } from "@phosphor-icons/react";
@@ -94,7 +94,8 @@ export default function UploadPage() {
       setSuccessFlash(true);
       setSuccessData(data);
     } catch (err: any) {
-      showToast("error", "Upload Failed", err.message || "An unexpected error occurred.");
+      const friendlyMsg = getFriendlyErrorMessage(err);
+      showToast("error", "Upload Failed", friendlyMsg);
       setLoading(false);
     }
   };

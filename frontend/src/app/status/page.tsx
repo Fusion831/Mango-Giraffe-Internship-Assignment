@@ -7,7 +7,7 @@ import { StatusBadge } from "@/components/StatusBadge";
 import { LoadingSpinner } from "@/components/LoadingSpinner";
 import { useToast } from "@/components/Toast";
 import { PageFooter } from "@/components/PageFooter";
-import { getSignatureStatus, downloadContract, SignatureStatusResponse } from "@/lib/api";
+import { getSignatureStatus, downloadContract, getFriendlyErrorMessage, SignatureStatusResponse } from "@/lib/api";
 import { loadRecentRequests, saveRecentRequests } from "@/lib/utils";
 import {
   MagnifyingGlass,
@@ -112,6 +112,7 @@ function StatusPageContent() {
         const isComplete = data.status === "sign_complete" || data.status === "sign_completed";
         setIsPolling(!isComplete);
       } catch (err: any) {
+        const friendlyMsg = getFriendlyErrorMessage(err);
         if (isPollCall) {
           setPollingErrorCount((prev) => prev + 1);
           if (pollingErrorCount >= 5) {
@@ -119,10 +120,10 @@ function StatusPageContent() {
             showToast("error", "Polling Stopped", "Maximum retry limit exceeded.");
           }
         } else {
-          setError(err.message || "Failed to fetch signature status.");
+          setError(friendlyMsg);
           setStatusData(null);
           setIsPolling(false);
-          showToast("error", "Tracking Error", err.message || "Could not retrieve status.");
+          showToast("error", "Tracking Error", friendlyMsg);
         }
       } finally {
         if (!isPollCall) setLoading(false);
@@ -174,7 +175,8 @@ function StatusPageContent() {
       showToast("success", "Download Complete", "Signed PDF downloaded successfully.");
       setTimeout(() => setDownloadSuccess(false), 2000);
     } catch (err: any) {
-      showToast("error", "Download Failed", err.message || "Failed to stream signed contract.");
+      const friendlyMsg = getFriendlyErrorMessage(err);
+      showToast("error", "Download Failed", friendlyMsg);
     } finally {
       setDownloading(false);
     }
