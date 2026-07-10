@@ -120,8 +120,19 @@ class SetuClient:
             # TEMP DEBUG
             logger.error("SETU RESPONSE:")
             logger.error(response.text)
+            if not response.text:
+                logger.error("SETU EMPTY BODY RESPONSE HEADERS:")
+                logger.error(response.headers)
+                logger.error("SETU EMPTY BODY RESPONSE CONTENT:")
+                logger.error(response.content)
+                logger.info("========== TEMP DEBUG: CREDENTIAL CHECK ON EMPTY BODY ==========")
+                logger.info(f"SETU_BASE_URL: {settings.SETU_BASE_URL}")
+                logger.info(f"SETU_CLIENT_ID repr: {repr(settings.SETU_CLIENT_ID)}")
+                logger.info(f"SETU_PRODUCT_INSTANCE_ID repr: {repr(settings.SETU_PRODUCT_INSTANCE_ID)}")
+                logger.info(f"SETU_CLIENT_SECRET bool: {bool(settings.SETU_CLIENT_SECRET)}")
+                logger.info("================================================================")
             raise SetuClientError(
-                message=response.text,
+                message=response.text or "Empty response body from Setu",
                 status_code=response.status_code,
                 response_body=response.text,
             ) from e
