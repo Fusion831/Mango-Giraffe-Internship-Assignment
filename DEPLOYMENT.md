@@ -33,11 +33,15 @@ Neon provides a fully managed, serverless PostgreSQL database.
    - Switch the connection string type to **Pooled Connection** (recommended for serverless environments).
    - The connection string will look like:
      ```
-     postgresql://postgres:user_pass@ep-cool-pool-123456-pooler.us-east-2.aws.neon.tech/neondb?sslmode=require
+     postgresql://postgres:user_pass@ep-cool-pool-123456-pooler.us-east-2.aws.neon.tech/neondb?sslmode=require&channel_binding=require
      ```
-   - **Crucial Update**: Change the protocol prefix from `postgresql://` to `postgresql+asyncpg://` so that the SQLAlchemy asyncpg driver can parse it correctly. It should look like:
+   - **Crucial Updates for the `asyncpg` driver:**
+     1. Change the protocol prefix from `postgresql://` to `postgresql+asyncpg://` so that the SQLAlchemy asyncpg driver is used.
+     2. Change the query parameter `sslmode=require` to `ssl=require` (`asyncpg` does not recognize `sslmode`).
+     3. Remove `channel_binding=require` entirely (`asyncpg` does not accept this keyword argument).
+   - Your final connection string should look like this:
      ```
-     postgresql+asyncpg://postgres:user_pass@ep-cool-pool-123456-pooler.us-east-2.aws.neon.tech/neondb?sslmode=require
+     postgresql+asyncpg://postgres:user_pass@ep-cool-pool-123456-pooler.us-east-2.aws.neon.tech/neondb?ssl=require
      ```
 
 ---
