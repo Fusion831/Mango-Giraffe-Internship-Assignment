@@ -1,9 +1,5 @@
 import asyncio
-import sys
 
-# Set selector event loop policy for Windows compatibility with psycopg async mode
-if sys.platform == "win32":
-    asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
 
 from app.clients.setu import SetuClient, SetuClientError
 from app.schemas.setu import CreateSignatureRequest, SignatureConfig, SignerRequest

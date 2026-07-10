@@ -5,14 +5,13 @@ from contextlib import asynccontextmanager
 
 from app.api.router import api_router
 from app.clients.setu import setu_client
-from app.db.session import Base, engine
+from app.db.session import Base, engine, init_db_with_retry
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Lifespan event handler that automatically initializes database tables on startup and cleans up clients on shutdown."""
-    async with engine.begin() as conn:
-        await conn.run_sync(Base.metadata.create_all)
+    await init_db_with_retry()
     yield
 
     await setu_client.client.aclose()
