@@ -1,6 +1,5 @@
 "use client";
 
-import React from "react";
 import { Spinner } from "@phosphor-icons/react";
 
 interface LoadingSpinnerProps {
@@ -8,10 +7,7 @@ interface LoadingSpinnerProps {
   size?: number;
 }
 
-export function LoadingSpinner({
-  className = "",
-  size = 20,
-}: LoadingSpinnerProps) {
+export function LoadingSpinner({ className = "", size = 20 }: LoadingSpinnerProps) {
   return (
     <Spinner
       size={size}

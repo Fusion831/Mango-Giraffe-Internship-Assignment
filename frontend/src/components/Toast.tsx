@@ -1,6 +1,6 @@
 "use client";
 
-import React, { createContext, useContext, useState, useCallback } from "react";
+import { createContext, useContext, useState, useCallback, useEffect } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { CheckCircle, XCircle } from "@phosphor-icons/react";
 
@@ -58,10 +58,8 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
 }
 
 function ToastItem({ toast, onDismiss }: { toast: Toast; onDismiss: () => void }) {
-  React.useEffect(() => {
-    const timer = setTimeout(() => {
-      onDismiss();
-    }, 4000);
+  useEffect(() => {
+    const timer = setTimeout(onDismiss, 4000);
     return () => clearTimeout(timer);
   }, [onDismiss]);
 
@@ -113,7 +111,6 @@ function ToastItem({ toast, onDismiss }: { toast: Toast; onDismiss: () => void }
         </button>
       </div>
 
-      {/* Progress Bar */}
       <div className="w-full h-1 bg-[#F5F5F3]">
         <motion.div
           initial={{ width: "100%" }}

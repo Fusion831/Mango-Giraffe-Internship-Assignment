@@ -1,21 +1,22 @@
 "use client";
 
-import React, { useState, useEffect, useRef, Suspense } from "react";
+import { useState, useEffect, useRef, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import { Navbar } from "@/components/Navbar";
 import { StatusBadge } from "@/components/StatusBadge";
 import { LoadingSpinner } from "@/components/LoadingSpinner";
 import { useToast } from "@/components/Toast";
+import { PageFooter } from "@/components/PageFooter";
 import { getSignatureStatus, downloadContract, SignatureStatusResponse } from "@/lib/api";
-import { 
-  MagnifyingGlass, 
-  UploadSimple, 
-  Link as LinkIcon, 
-  PencilSimple, 
-  Check, 
-  X, 
-  FileArrowDown, 
-  FileText 
+import { loadRecentRequests, saveRecentRequests } from "@/lib/utils";
+import {
+  MagnifyingGlass,
+  Link as LinkIcon,
+  PencilSimple,
+  Check,
+  X,
+  FileArrowDown,
+  FileText,
 } from "@phosphor-icons/react";
 
 interface RecentRequest {
@@ -28,15 +29,13 @@ interface RecentRequest {
 function getRelativeTime(dateString: string) {
   try {
     const date = new Date(dateString);
-    const now = new Date();
-    const diffMs = now.getTime() - date.getTime();
-    const diffMins = Math.floor(diffMs / 60000);
+    const diffMins = Math.floor((Date.now() - date.getTime()) / 60000);
     if (diffMins < 1) return "just now";
     if (diffMins < 60) return `${diffMins}m ago`;
     const diffHours = Math.floor(diffMins / 60);
     if (diffHours < 24) return `${diffHours}h ago`;
     return date.toLocaleDateString(undefined, { month: "short", day: "numeric" });
-  } catch (e) {
+  } catch {
     return "";
   }
 }
@@ -50,43 +49,28 @@ function StatusPageContent() {
   const [inputRequestId, setInputRequestId] = useState("");
   const [activeRequestId, setActiveRequestId] = useState<string | null>(null);
 
-  // Status fetch results
   const [statusData, setStatusData] = useState<SignatureStatusResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [retryCount, setRetryCount] = useState(0);
 
-  // Polling state
   const [isPolling, setIsPolling] = useState(false);
   const [pollingErrorCount, setPollingErrorCount] = useState(0);
 
-  // Download state
   const [downloading, setDownloading] = useState(false);
   const [downloadSuccess, setDownloadSuccess] = useState(false);
 
-  // Recent requests sidebar list
   const [recentRequests, setRecentRequests] = useState<RecentRequest[]>([]);
 
-  // Ref to track latest status for polling closure
   const statusRef = useRef<string | null>(null);
   statusRef.current = statusData?.status || null;
 
-  // Search input reference for keyboard shortcut
   const searchInputRef = useRef<HTMLInputElement>(null);
 
-  // Load recent requests from localStorage on mount
   useEffect(() => {
-    try {
-      const stored = localStorage.getItem("recent_requests");
-      if (stored) {
-        setRecentRequests(JSON.parse(stored));
-      }
-    } catch (e) {
-      console.error("Failed to load recent requests", e);
-    }
+    setRecentRequests(loadRecentRequests<RecentRequest>());
   }, []);
 
-  // Keyboard shortcut listener (Cmd+K or Ctrl+K)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key === "k") {
@@ -98,7 +82,6 @@ function StatusPageContent() {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, []);
 
-  // Set active request ID from query params if present on mount/update
   useEffect(() => {
     if (queryRequestId) {
       setActiveRequestId(queryRequestId);
@@ -106,7 +89,6 @@ function StatusPageContent() {
     }
   }, [queryRequestId]);
 
-  // Fetch status on activeRequestId change
   useEffect(() => {
     if (!activeRequestId) return;
 
@@ -118,38 +100,17 @@ function StatusPageContent() {
         setError(null);
         setPollingErrorCount(0);
 
-        // Update local state and sync back to recent requests list
         setRecentRequests((prev) => {
           const matched = prev.find((r) => r.id === activeRequestId);
-          let updated = [...prev];
-          if (matched) {
-            updated = prev.map((r) =>
-              r.id === activeRequestId ? { ...r, status: data.status } : r
-            );
-          } else {
-            updated = [
-              {
-                id: activeRequestId,
-                name: "Tracked Request",
-                status: data.status,
-                timestamp: new Date().toISOString(),
-              },
-              ...prev,
-            ].slice(0, 6);
-          }
-          localStorage.setItem("recent_requests", JSON.stringify(updated));
+          const updated = matched
+            ? prev.map((r) => r.id === activeRequestId ? { ...r, status: data.status } : r)
+            : [{ id: activeRequestId, name: "Tracked Request", status: data.status, timestamp: new Date().toISOString() }, ...prev].slice(0, 6);
+          saveRecentRequests(updated);
           return updated;
         });
 
-        // Check if signing is complete
-        const isComplete =
-          data.status === "sign_complete" || data.status === "sign_completed";
-
-        if (isComplete) {
-          setIsPolling(false);
-        } else {
-          setIsPolling(true);
-        }
+        const isComplete = data.status === "sign_complete" || data.status === "sign_completed";
+        setIsPolling(!isComplete);
       } catch (err: any) {
         if (isPollCall) {
           setPollingErrorCount((prev) => prev + 1);
@@ -170,17 +131,11 @@ function StatusPageContent() {
 
     fetchStatus(false);
 
-    // Set up polling if not already complete
     let intervalId: NodeJS.Timeout;
-    if (
-      statusRef.current !== "sign_complete" &&
-      statusRef.current !== "sign_completed"
-    ) {
+    if (statusRef.current !== "sign_complete" && statusRef.current !== "sign_completed") {
       setIsPolling(true);
       intervalId = setInterval(() => {
-        const isComplete =
-          statusRef.current === "sign_complete" ||
-          statusRef.current === "sign_completed";
+        const isComplete = statusRef.current === "sign_complete" || statusRef.current === "sign_completed";
         if (isComplete) {
           clearInterval(intervalId);
           setIsPolling(false);
@@ -205,7 +160,6 @@ function StatusPageContent() {
   const handleDownload = async () => {
     if (!activeRequestId) return;
     setDownloading(true);
-
     try {
       const blob = await downloadContract(activeRequestId);
       const url = window.URL.createObjectURL(blob);
@@ -216,8 +170,6 @@ function StatusPageContent() {
       link.click();
       link.remove();
       window.URL.revokeObjectURL(url);
-
-      // Download complete animation checkmark trigger
       setDownloadSuccess(true);
       showToast("success", "Download Complete", "Signed PDF downloaded successfully.");
       setTimeout(() => setDownloadSuccess(false), 2000);
@@ -239,24 +191,19 @@ function StatusPageContent() {
   };
 
   const isComplete =
-    statusData?.status === "sign_complete" ||
-    statusData?.status === "sign_completed";
+    statusData?.status === "sign_complete" || statusData?.status === "sign_completed";
 
-  const isFailed = 
-    statusData?.status === "failed" || 
-    statusData?.status === "expired" || 
+  const isFailed =
+    statusData?.status === "failed" ||
+    statusData?.status === "expired" ||
     statusData?.status === "declined";
 
   return (
     <>
       <Navbar />
-      
       <div className="pt-16 flex-1 flex flex-col justify-between min-h-[calc(100vh-64px)]">
-        
         <main className="mx-auto w-full max-w-5xl px-4 sm:px-6 lg:px-8 py-10 flex-1">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-            
-            {/* Left Sidebar Column (40% desktop split) */}
             <aside className="lg:col-span-4 space-y-4">
               <div className="border-b border-[#E8E8E6] pb-2">
                 <label className="text-[11px] font-semibold text-[#8A8A88] uppercase tracking-wider">
@@ -265,7 +212,6 @@ function StatusPageContent() {
               </div>
 
               {recentRequests.length === 0 ? (
-                /* Empty Sidebar Illustration */
                 <div className="border border-dashed border-[#E8E8E6] rounded-xl p-8 text-center bg-white shadow-[0_1px_2px_rgba(0,0,0,0.02)] flex flex-col items-center justify-center space-y-3">
                   <FileText className="w-10 h-10 text-[#E8E8E6]" weight="duotone" />
                   <p className="text-sm text-[#8A8A88] font-medium">No recent requests</p>
@@ -305,10 +251,7 @@ function StatusPageContent() {
               )}
             </aside>
 
-            {/* Right Status Column (60% desktop split) */}
             <section className="lg:col-span-8 space-y-6">
-              
-              {/* Search Bar Input */}
               <div className="bg-white border border-[#E8E8E6] rounded-xl p-5 shadow-[0_1px_2px_rgba(0,0,0,0.02)] space-y-4">
                 <div className="space-y-1">
                   <h2 className="text-[24px] font-medium tracking-tight text-[#1A1A1A] font-serif leading-[1.3]">
@@ -330,12 +273,10 @@ function StatusPageContent() {
                       onChange={(e) => setInputRequestId(e.target.value)}
                       className="w-full bg-[#F5F5F3] border border-transparent rounded-lg py-2.5 pl-11 pr-16 text-sm text-[#1A1A1A] placeholder-[#8A8A88] focus:bg-white focus:border-[#0F2B5B] focus:ring-4 focus:ring-[#0F2B5B]/10 focus:outline-none transition-all duration-200"
                     />
-                    {/* Keyboard Shortcut Hint */}
                     <kbd className="absolute right-4 hidden sm:inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded border border-[#E8E8E6] bg-white text-[10px] font-medium text-[#8A8A88] shadow-sm select-none pointer-events-none">
                       ⌘K
                     </kbd>
                   </div>
-                  
                   <button
                     type="submit"
                     disabled={!inputRequestId.trim()}
@@ -346,12 +287,9 @@ function StatusPageContent() {
                 </form>
               </div>
 
-              {/* Status details view panel */}
               {activeRequestId ? (
-                /* Display Loader, Error, or Active Tracking Card */
                 <div className="space-y-6">
                   {loading && !statusData && !error && (
-                    /* Shimmer Skeleton Loader */
                     <div className="bg-white border border-[#E8E8E6] rounded-xl p-6 space-y-6 shadow-[0_1px_2px_rgba(0,0,0,0.02)] animate-pulse">
                       <div className="space-y-2">
                         <div className="h-4 bg-[#F5F5F3] rounded w-1/3" />
@@ -366,7 +304,6 @@ function StatusPageContent() {
                   )}
 
                   {error && !loading && (
-                    /* Enhancement 4: Error fallback and Try again button */
                     <div className="bg-white border border-[#E8E8E6] rounded-xl p-8 text-center shadow-[0_1px_2px_rgba(0,0,0,0.02)] flex flex-col items-center justify-center space-y-4 animate-slide-up">
                       <div className="text-sm font-semibold text-[#C0392B]">
                         Hmm, that didn't work. Let's try again.
@@ -388,8 +325,6 @@ function StatusPageContent() {
 
                   {statusData && !error && (
                     <div className="bg-white border border-[#E8E8E6] rounded-xl p-6 shadow-[0_1px_2px_rgba(0,0,0,0.02)] space-y-6 animate-slide-up">
-                      
-                      {/* Active Tracking Header */}
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#E8E8E6] pb-4">
                         <div className="space-y-1">
                           <p className="font-mono text-xs text-[#8A8A88] select-all">
@@ -412,41 +347,28 @@ function StatusPageContent() {
                         </div>
                       </div>
 
-                      {/* Timeline View (Vertical) */}
                       <div className="relative pl-6 space-y-6">
-                        {/* Vertical line indicator */}
                         <div className="absolute left-[11px] top-2 bottom-2 w-0.5 bg-[#E8E8E6]" />
-                        
-                        {/* Completed portion of vertical line */}
-                        <div 
+                        <div
                           className="absolute left-[11px] top-2 w-0.5 bg-[#0F2B5B] transition-all duration-500"
-                          style={{
-                            height: isComplete ? "calc(100% - 16px)" : "50%",
-                          }}
+                          style={{ height: isComplete ? "calc(100% - 16px)" : "50%" }}
                         />
 
-                        {/* Step 1: Document Uploaded */}
                         <TimelineStep
                           title="Document Uploaded"
                           timestamp="Verified PDF received"
                           status={isFailed ? "failed" : "completed"}
                         />
-
-                        {/* Step 2: Link Generated */}
                         <TimelineStep
                           title="Link Generated"
                           timestamp="eSign credentials prepared"
                           status={isFailed ? "failed" : "completed"}
                         />
-
-                        {/* Step 3: Awaiting Signature */}
                         <TimelineStep
                           title="Awaiting Signature"
                           timestamp={isComplete ? "Aadhaar OTP verified" : isFailed ? "Failed" : "Checking for updates..."}
                           status={isComplete ? "completed" : isFailed ? "failed" : "current"}
                         />
-
-                        {/* Step 4: Signed */}
                         <TimelineStep
                           title="Signature Completed"
                           timestamp={isComplete ? "Contract secured" : "Awaiting verification"}
@@ -454,7 +376,6 @@ function StatusPageContent() {
                         />
                       </div>
 
-                      {/* Sign Section (appears when signature is pending) */}
                       {!isComplete && !isFailed && statusData.signerUrl && (
                         <div className="border border-[#0F2B5B]/10 bg-[#F4F7FB] rounded-xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 animate-fade-in">
                           <div className="flex items-center gap-3">
@@ -470,7 +391,6 @@ function StatusPageContent() {
                               </p>
                             </div>
                           </div>
-
                           <a
                             href={statusData.signerUrl}
                             target="_blank"
@@ -482,7 +402,6 @@ function StatusPageContent() {
                         </div>
                       )}
 
-                      {/* Download Section (appears only when signed) */}
                       {isComplete && (
                         <div className="border border-[#2D6A4F]/20 bg-[#F5FBF7] rounded-xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 animate-fade-in">
                           <div className="flex items-center gap-3">
@@ -498,7 +417,6 @@ function StatusPageContent() {
                               </p>
                             </div>
                           </div>
-
                           <button
                             onClick={handleDownload}
                             disabled={downloading}
@@ -519,42 +437,24 @@ function StatusPageContent() {
                   )}
                 </div>
               ) : (
-                /* Enhancement 3: Crafted Custom Empty State Illustration */
                 <div className="border border-dashed border-[#E8E8E6] rounded-xl p-12 text-center bg-white shadow-[0_1px_2px_rgba(0,0,0,0.02)] flex flex-col items-center justify-center animate-fade-in">
-                  <svg 
-                    className="w-[100px] h-[100px]" 
-                    viewBox="0 0 100 100" 
-                    fill="none" 
-                    xmlns="http://www.w3.org/2000/svg"
-                  >
-                    {/* Stylized Document (2px stroke, no fill, rounded line caps) */}
-                    <rect 
-                      x="25" 
-                      y="20" 
-                      width="50" 
-                      height="60" 
-                      rx="4" 
-                      stroke="#D8D8D6" 
-                      strokeWidth="2" 
-                      strokeLinecap="round" 
-                    />
+                  <svg className="w-[100px] h-[100px]" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <rect x="25" y="20" width="50" height="60" rx="4" stroke="#D8D8D6" strokeWidth="2" strokeLinecap="round" />
                     <line x1="37" y1="36" x2="63" y2="36" stroke="#D8D8D6" strokeWidth="2" strokeLinecap="round" />
                     <line x1="37" y1="48" x2="63" y2="48" stroke="#D8D8D6" strokeWidth="2" strokeLinecap="round" />
                     <line x1="37" y1="60" x2="53" y2="60" stroke="#D8D8D6" strokeWidth="2" strokeLinecap="round" />
-                    
-                    {/* Stylized Pen hovering with animate-bob-pen keyframes */}
                     <g className="animate-bob-pen" style={{ transformOrigin: "center" }}>
-                      <path 
-                        d="M60 45 L78 27 C79.5 25.5 79.5 23 78 21.5 C76.5 20 74 20 72.5 21.5 L54.5 39.5 L52 47.5 L60 45 Z" 
-                        stroke="#D8D8D6" 
-                        strokeWidth="2" 
-                        strokeLinecap="round" 
-                        strokeLinejoin="round" 
+                      <path
+                        d="M60 45 L78 27 C79.5 25.5 79.5 23 78 21.5 C76.5 20 74 20 72.5 21.5 L54.5 39.5 L52 47.5 L60 45 Z"
+                        stroke="#D8D8D6"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
                       />
                       <path d="M54.5 39.5 L60 45" stroke="#D8D8D6" strokeWidth="2" />
                     </g>
                   </svg>
-                  
+
                   <h3 className="text-lg font-medium text-[#8A8A88] font-serif mt-6">
                     Waiting for a signature...
                   </h3>
@@ -572,17 +472,11 @@ function StatusPageContent() {
                   </div>
                 </div>
               )}
-
             </section>
-            
           </div>
         </main>
-        
-        {/* Minimal Footer */}
-        <footer className="w-full h-16 flex flex-col items-center justify-center border-t border-[#E8E8E6] bg-[#FAFAF8] text-xs text-[#8A8A88] select-none">
-          <span>Built with care for secure contracts</span>
-        </footer>
 
+        <PageFooter />
       </div>
     </>
   );
@@ -628,21 +522,14 @@ function TimelineStep({ title, timestamp, status }: TimelineStepProps) {
 
   return (
     <div className="relative flex items-start gap-4">
-      {/* Vertical timeline circle node */}
-      <div 
+      <div
         className={`relative z-10 flex items-center justify-center w-6 h-6 rounded-full border-2 ${styles.dotBorder} ${styles.dotBg} shadow-sm transition-colors duration-300`}
       >
         {styles.icon}
       </div>
-      
-      {/* Content description */}
       <div className="space-y-0.5">
-        <h4 className={`text-xs font-semibold ${styles.titleColor}`}>
-          {title}
-        </h4>
-        <p className={`text-[11px] ${styles.textColor}`}>
-          {timestamp}
-        </p>
+        <h4 className={`text-xs font-semibold ${styles.titleColor}`}>{title}</h4>
+        <p className={`text-[11px] ${styles.textColor}`}>{timestamp}</p>
       </div>
     </div>
   );

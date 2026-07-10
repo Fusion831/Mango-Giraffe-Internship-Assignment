@@ -1,6 +1,5 @@
 "use client";
 
-import React from "react";
 import { Check, X } from "@phosphor-icons/react";
 
 interface StatusBadgeProps {
@@ -35,7 +34,6 @@ export function StatusBadge({ status, className = "" }: StatusBadgeProps) {
         isPending: false,
       };
     }
-    // Default to pending
     return {
       label: "Pending",
       bgColor: "bg-[#FFF8E1]",
@@ -55,8 +53,6 @@ export function StatusBadge({ status, className = "" }: StatusBadgeProps) {
       className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold border ${config.bgColor} ${config.textColor} ${config.borderColor} shadow-[0_1px_2px_rgba(0,0,0,0.02)] ${className}`}
     >
       {config.icon}
-      
-      {/* 8px dot with 2px ring at 30% opacity */}
       {!config.icon && (
         <span className="relative flex h-2 w-2 mr-1.5">
           <span
@@ -67,7 +63,6 @@ export function StatusBadge({ status, className = "" }: StatusBadgeProps) {
           <span className={`relative inline-flex rounded-full h-2 w-2 ${config.dotColor}`} />
         </span>
       )}
-      
       <span>{config.label}</span>
     </div>
   );

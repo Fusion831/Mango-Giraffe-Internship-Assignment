@@ -1,12 +1,15 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Navbar } from "@/components/Navbar";
 import { FileUpload } from "@/components/FileUpload";
 import { LoadingSpinner } from "@/components/LoadingSpinner";
 import { useToast } from "@/components/Toast";
+import { PageFooter } from "@/components/PageFooter";
 import { uploadContract } from "@/lib/api";
+import { saveRecentRequests, loadRecentRequests } from "@/lib/utils";
+import { staggerContainer, fadeUp } from "@/lib/animations";
 import { CheckCircle, Copy, Check } from "@phosphor-icons/react";
 import { motion, AnimatePresence } from "framer-motion";
 
@@ -14,33 +17,27 @@ export default function UploadPage() {
   const router = useRouter();
   const { showToast } = useToast();
 
-  // Form fields
   const [file, setFile] = useState<File | null>(null);
   const [phone, setPhone] = useState("9876543210");
   const [displayName, setDisplayName] = useState("Ian Fernandes");
 
-  // Form states
   const [loading, setLoading] = useState(false);
   const [successFlash, setSuccessFlash] = useState(false);
   const [successData, setSuccessData] = useState<any | null>(null);
 
-  // Field errors
   const [fileError, setFileError] = useState<string | null>(null);
   const [phoneError, setPhoneError] = useState<string | null>(null);
   const [nameError, setNameError] = useState<string | null>(null);
 
-  // Clipboard copy state
   const [copied, setCopied] = useState(false);
 
   const handlePhoneChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const val = e.target.value;
-    setPhone(val);
+    setPhone(e.target.value);
     if (phoneError) setPhoneError(null);
   };
 
   const handleNameChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const val = e.target.value;
-    setDisplayName(val);
+    setDisplayName(e.target.value);
     if (nameError) setNameError(null);
   };
 
@@ -61,7 +58,6 @@ export default function UploadPage() {
       setFileError("PDF contract file is required.");
       isValid = false;
     }
-
     if (!phone.trim()) {
       setPhoneError("Phone number is required.");
       isValid = false;
@@ -69,7 +65,6 @@ export default function UploadPage() {
       setPhoneError("Phone number must be exactly 10 digits.");
       isValid = false;
     }
-
     if (!displayName.trim()) {
       setNameError("Display name is required.");
       isValid = false;
@@ -83,28 +78,19 @@ export default function UploadPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-
     if (!validateForm()) return;
 
     setLoading(true);
     try {
       const data = await uploadContract(file!, phone, displayName);
-      
-      // Save to localStorage for recent requests list
-      try {
-        const recent = JSON.parse(localStorage.getItem("recent_requests") || "[]");
-        const newItem = {
-          id: data.signature_request_id,
-          name: displayName,
-          status: data.status,
-          timestamp: new Date().toISOString(),
-        };
-        const updated = [newItem, ...recent.filter((r: any) => r.id !== data.signature_request_id)].slice(0, 6);
-        localStorage.setItem("recent_requests", JSON.stringify(updated));
-      } catch (e) {
-        console.error("Failed to save to localStorage", e);
-      }
-
+      const recent = loadRecentRequests<any>();
+      const newItem = {
+        id: data.signature_request_id,
+        name: displayName,
+        status: data.status,
+        timestamp: new Date().toISOString(),
+      };
+      saveRecentRequests([newItem, ...recent.filter((r: any) => r.id !== data.signature_request_id)].slice(0, 6));
       setSuccessFlash(true);
       setSuccessData(data);
     } catch (err: any) {
@@ -128,7 +114,6 @@ export default function UploadPage() {
     setLoading(false);
   };
 
-  // Redirect effect on successData
   useEffect(() => {
     if (!successData) return;
     const timer = setTimeout(() => {
@@ -137,52 +122,28 @@ export default function UploadPage() {
     return () => clearTimeout(timer);
   }, [successData, router]);
 
-  // Framer variants for staggered entrance
-  const containerVariants = {
-    hidden: { opacity: 0 },
-    visible: {
-      opacity: 1,
-      transition: {
-        staggerChildren: 0.08,
-      },
-    },
-  };
-
-  const itemVariants = {
-    hidden: { y: 8, opacity: 0 },
-    visible: {
-      y: 0,
-      opacity: 1,
-      transition: { duration: 0.3, ease: "easeOut" as const },
-    },
-  };
-
   return (
     <>
       <Navbar />
-      
       <div className="flex-1 flex flex-col justify-between pt-24 min-h-[calc(100vh-64px)]">
         <main className="flex-1 bg-[#FAFAF8] pb-12 px-4 sm:px-6 lg:px-8 flex items-center justify-center animate-fade-in">
           <div className="w-full max-w-[560px]">
-            
-            <div 
+            <div
               className={`bg-white border rounded-xl shadow-[0_1px_2px_rgba(0,0,0,0.04),0_4px_8px_rgba(0,0,0,0.02)] p-6 sm:p-8 space-y-6 transition-all duration-300 ${
                 successFlash ? "border-[#2D6A4F] ring-4 ring-[#E8F5E9]" : "border-[#E8E8E6]"
               }`}
             >
               <AnimatePresence mode="wait">
                 {successData ? (
-                  /* Enhancement 2: Inline Success State */
                   <motion.div
                     key="success"
-                    variants={containerVariants}
+                    variants={staggerContainer}
                     initial="hidden"
                     animate="visible"
                     className="space-y-6"
                   >
-                    {/* Success banner */}
                     <motion.div
-                      variants={itemVariants}
+                      variants={fadeUp}
                       className="flex items-start gap-4 bg-[#F5FBF7] border border-[#E8E8E6] border-l-[3px] border-l-[#2D6A4F] rounded-lg p-4 sm:p-5"
                     >
                       <CheckCircle className="w-5 h-5 text-[#2D6A4F] flex-shrink-0 mt-0.5" weight="duotone" />
@@ -196,8 +157,7 @@ export default function UploadPage() {
                       </div>
                     </motion.div>
 
-                    {/* Request ID row */}
-                    <motion.div variants={itemVariants} className="space-y-1.5">
+                    <motion.div variants={fadeUp} className="space-y-1.5">
                       <label className="text-[11px] font-semibold text-[#8A8A88] uppercase tracking-wider block">
                         Request ID
                       </label>
@@ -220,9 +180,8 @@ export default function UploadPage() {
                       </div>
                     </motion.div>
 
-                    {/* Sign contract button */}
                     {successData.signer_url && (
-                      <motion.div variants={itemVariants} className="pt-2">
+                      <motion.div variants={fadeUp} className="pt-2">
                         <a
                           href={successData.signer_url}
                           target="_blank"
@@ -234,8 +193,7 @@ export default function UploadPage() {
                       </motion.div>
                     )}
 
-                    {/* Action row */}
-                    <motion.div variants={itemVariants} className="flex items-center justify-between border-t border-[#E8E8E6] pt-4">
+                    <motion.div variants={fadeUp} className="flex items-center justify-between border-t border-[#E8E8E6] pt-4">
                       <button
                         type="button"
                         onClick={() => router.push(`/status?signature_request_id=${successData.signature_request_id}`)}
@@ -252,8 +210,7 @@ export default function UploadPage() {
                       </button>
                     </motion.div>
 
-                    {/* Auto-redirect indicator */}
-                    <motion.div variants={itemVariants} className="space-y-2 pt-2">
+                    <motion.div variants={fadeUp} className="space-y-2 pt-2">
                       <div className="flex justify-between items-center text-xs text-[#8A8A88]">
                         <span />
                         <span>Redirecting to tracker...</span>
@@ -269,7 +226,6 @@ export default function UploadPage() {
                     </motion.div>
                   </motion.div>
                 ) : (
-                  /* Form state */
                   <motion.div
                     key="form"
                     initial={{ opacity: 0 }}
@@ -277,7 +233,6 @@ export default function UploadPage() {
                     exit={{ opacity: 0 }}
                     className="space-y-6"
                   >
-                    {/* Header */}
                     <div className="space-y-1">
                       <h2 className="text-[24px] font-medium tracking-tight text-[#1A1A1A] font-serif leading-[1.3]">
                         Send a contract
@@ -288,7 +243,6 @@ export default function UploadPage() {
                     </div>
 
                     <form onSubmit={handleSubmit} className="space-y-5">
-                      {/* Document Upload */}
                       <div className="space-y-1.5">
                         <label className="text-[11px] font-semibold text-[#8A8A88] uppercase tracking-wider block">
                           Contract PDF
@@ -302,7 +256,6 @@ export default function UploadPage() {
                         />
                       </div>
 
-                      {/* Display Name */}
                       <div className="space-y-1.5">
                         <label htmlFor="displayName" className="text-[11px] font-semibold text-[#8A8A88] uppercase tracking-wider block">
                           SIGNER NAME
@@ -321,7 +274,6 @@ export default function UploadPage() {
                         {nameError && <p className="text-xs font-semibold text-[#C0392B] mt-1">{nameError}</p>}
                       </div>
 
-                      {/* Phone Number with Prefix */}
                       <div className="space-y-1.5">
                         <label htmlFor="phone" className="text-[11px] font-semibold text-[#8A8A88] uppercase tracking-wider block">
                           PHONE NUMBER
@@ -346,7 +298,6 @@ export default function UploadPage() {
                         {phoneError && <p className="text-xs font-semibold text-[#C0392B] mt-1">{phoneError}</p>}
                       </div>
 
-                      {/* Submit Button wrapper */}
                       <div className="pt-2 flex justify-end">
                         <button
                           type="submit"
@@ -370,14 +321,10 @@ export default function UploadPage() {
                 )}
               </AnimatePresence>
             </div>
-            
           </div>
         </main>
 
-        {/* Minimal Footer */}
-        <footer className="w-full h-16 flex flex-col items-center justify-center border-t border-[#E8E8E6] bg-[#FAFAF8] text-xs text-[#8A8A88] select-none">
-          <span>Built with care for secure contracts</span>
-        </footer>
+        <PageFooter />
       </div>
     </>
   );

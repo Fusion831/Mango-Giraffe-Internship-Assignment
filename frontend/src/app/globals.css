@@ -26,36 +26,30 @@
 }
 
 :root {
-  /* Backgrounds */
   --bg-primary: #FAFAF8;
   --bg-card: #FFFFFF;
   --bg-input: #F5F5F3;
   --bg-hover: #F0F0EE;
 
-  /* Text */
   --text-primary: #1A1A1A;
   --text-secondary: #6B6B66;
   --text-tertiary: #8A8A88;
   --text-inverse: #FFFFFF;
 
-  /* Brand */
   --navy: #0F2B5B;
   --navy-hover: #1A3A6E;
   --accent: #C4704B;
   --accent-subtle: #F5E6DE;
 
-  /* Semantic */
   --success: #2D6A4F;
   --success-bg: #E8F5E9;
   --warning: #B8860B;
   --error: #C0392B;
   --error-bg: #FDEDEC;
 
-  /* Borders */
   --border-subtle: #E8E8E6;
   --border-focus: #0F2B5B;
 
-  /* Shadows */
   --shadow-card: 0 1px 2px rgba(0,0,0,0.04), 0 4px 8px rgba(0,0,0,0.02);
   --shadow-card-hover: 0 2px 4px rgba(0,0,0,0.06), 0 8px 16px rgba(0,0,0,0.04);
   --shadow-dropdown: 0 4px 12px rgba(0,0,0,0.08);
@@ -76,7 +70,6 @@
     overflow-x: hidden;
   }
   
-  /* Typography Classes mapping the Design System spec */
   h1 {
     font-family: var(--font-playfair), serif;
     font-size: 36px;
@@ -113,7 +106,6 @@
   }
 }
 
-/* Scrollbar Customization */
 ::-webkit-scrollbar {
   width: 6px;
 }
@@ -128,7 +120,6 @@
   background: #8A8A88;
 }
 
-/* Animations */
 @keyframes fadeIn {
   from { opacity: 0; }
   to { opacity: 1; }
