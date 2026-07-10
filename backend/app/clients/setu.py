@@ -118,13 +118,13 @@ class SetuClient:
             return response.json()
         except httpx.HTTPStatusError as e:
             # TEMP DEBUG
-            err = SetuClientError(
-                message=f"Setu API error {response.status_code}: {response.reason_phrase}",
+            logger.error("SETU RESPONSE:")
+            logger.error(response.text)
+            raise SetuClientError(
+                message=response.text,
                 status_code=response.status_code,
                 response_body=response.text,
-            )
-            self._log_exception(endpoint, str(response.url), err)
-            raise err from e
+            ) from e
             # TEMP DEBUG
         except Exception as e:
             # TEMP DEBUG
