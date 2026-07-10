@@ -111,6 +111,27 @@ class SetuClient:
     def _handle_response(self, response: httpx.Response, endpoint: str) -> dict:
         """Helper to validate the response and parse JSON."""
         # TEMP DEBUG
+        try:
+            req = response.request
+            masked_req_headers = {}
+            for k, v in req.headers.items():
+                if k.lower() == "x-client-secret":
+                    masked_req_headers[k] = "********"
+                else:
+                    masked_req_headers[k] = v
+            logger.info("========== TEMP DEBUG: OUTGOING REQUEST DETAILS ==========")
+            logger.info(f"Request URL: {req.url}")
+            logger.info(f"Request Method: {req.method}")
+            logger.info(f"Host: {masked_req_headers.get('Host') or masked_req_headers.get('host')}")
+            logger.info(f"Accept: {masked_req_headers.get('Accept') or masked_req_headers.get('accept')}")
+            logger.info(f"User-Agent: {masked_req_headers.get('User-Agent') or masked_req_headers.get('user-agent')}")
+            logger.info(f"Content-Type: {masked_req_headers.get('Content-Type') or masked_req_headers.get('content-type')}")
+            logger.info(f"x-client-id: {masked_req_headers.get('x-client-id')}")
+            logger.info(f"x-product-instance-id: {masked_req_headers.get('x-product-instance-id')}")
+            logger.info("==========================================================")
+        except Exception as log_err:
+            logger.error(f"Failed to log request details: {log_err}")
+
         self._log_response(response)
         # TEMP DEBUG
         try:
