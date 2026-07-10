@@ -8,38 +8,9 @@ from app.clients.setu import setu_client
 from app.db.session import Base, engine, init_db_with_retry
 
 
-# TEMP DEBUG
-import logging
-logger = logging.getLogger("app.main")
-# TEMP DEBUG
-
-
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Lifespan event handler that automatically initializes database tables on startup and cleans up clients on shutdown."""
-    # TEMP DEBUG
-    from app.core.config import settings
-    logger.info("========== TEMP DEBUG: CONFIGURATION ==========")
-    logger.info(f"SETU_BASE_URL exists: True")
-    logger.info(f"SETU_BASE_URL repr: {repr(settings.SETU_BASE_URL)}")
-    logger.info(f"SETU_BASE_URL length: {len(settings.SETU_BASE_URL)}")
-    
-    logger.info("SETU_CLIENT_ID:")
-    logger.info(f"Present: {bool(settings.SETU_CLIENT_ID)}")
-    logger.info(f"Length: {len(settings.SETU_CLIENT_ID) if settings.SETU_CLIENT_ID else 0}")
-    logger.info(f"repr: {repr(settings.SETU_CLIENT_ID)}")
-    
-    logger.info("SETU_CLIENT_SECRET:")
-    logger.info(f"Present: {bool(settings.SETU_CLIENT_SECRET)}")
-    logger.info(f"Length: {len(settings.SETU_CLIENT_SECRET) if settings.SETU_CLIENT_SECRET else 0}")
-    
-    logger.info("SETU_PRODUCT_INSTANCE_ID:")
-    logger.info(f"Present: {bool(settings.SETU_PRODUCT_INSTANCE_ID)}")
-    logger.info(f"Length: {len(settings.SETU_PRODUCT_INSTANCE_ID) if settings.SETU_PRODUCT_INSTANCE_ID else 0}")
-    logger.info(f"repr: {repr(settings.SETU_PRODUCT_INSTANCE_ID)}")
-    logger.info("===============================================")
-    # TEMP DEBUG
-
     await init_db_with_retry()
     yield
 
@@ -56,10 +27,7 @@ app = FastAPI(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "*",
-        "https://mango-giraffe-internship-assignment.onrender.com",
-    ],
+    allow_origins=["*"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
