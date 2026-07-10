@@ -34,7 +34,10 @@ class SetuClient:
 
     def __init__(self):
         self.base_url = settings.SETU_BASE_URL
-        self.headers = settings.setu_headers
+        self.headers = {
+            **settings.setu_headers,
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+        }
         self.client = httpx.AsyncClient(
             base_url=self.base_url,
             headers=self.headers,
