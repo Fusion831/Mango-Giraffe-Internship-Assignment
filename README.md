@@ -45,11 +45,11 @@ App available at `http://localhost:3000`.
 
 ## Environment Variables
 
-Backend reads from `backend/.env` via `pydantic-settings`. No `.env.example` exists — create `backend/.env` with the following keys:
+Backend reads from `backend/.env` via `pydantic-settings`. Refer to the template in `backend/.env.example` to create your local `backend/.env` file with the following keys:
 
 | Variable | Description |
 |---|---|
-| `DATABASE_URL` | PostgreSQL connection string, e.g. `postgresql+psycopg://postgres:postgres@localhost:5432/mg_assignment` |
+| `DATABASE_URL` | PostgreSQL connection string (use asyncpg driver), e.g. `postgresql+asyncpg://postgres:postgres@localhost:5432/mg_assignment` |
 | `SETU_BASE_URL` | Setu sandbox base URL, e.g. `https://dg-sandbox.setu.co` |
 | `SETU_CLIENT_ID` | Setu client ID |
 | `SETU_CLIENT_SECRET` | Setu client secret |
@@ -59,7 +59,7 @@ Frontend reads one optional variable from `frontend/.env.local`:
 
 | Variable | Default |
 |---|---|
-| `NEXT_PUBLIC_API_URL` | `http://127.0.0.1:8000` |
+| `NEXT_PUBLIC_API_URL` | `http://localhost:8000` |
 
 ---
 
@@ -240,12 +240,41 @@ Tests use `TestClient` with mocked `setu_client` and `httpx.AsyncClient` — no 
 
 ## Deployment
 
-No containerization, CI/CD pipeline, or deployment configuration exists in this repository.
+### Local Docker Orchestration (Recommended)
+You can run the entire database, backend, and frontend locally with a single command using Docker Compose:
+```bash
+docker compose up -d
+```
+This spins up:
+- **PostgreSQL (`mg_postgres`)** on port `5432`
+- **FastAPI Backend (`mg_backend`)** on port `8000`
+- **Next.js Frontend (`mg_frontend`)** on port `3000`
 
-To run in production:
-- **Backend:** Use `gunicorn` with `uvicorn` workers behind a reverse proxy (nginx). Inject environment variables via the host rather than a `.env` file.
-- **Frontend:** Deploy to Vercel (`vercel deploy`) or any Node.js host. Set `NEXT_PUBLIC_API_URL` to your backend's public URL.
-- **Database:** Provision PostgreSQL on Neon, Supabase, or Railway. Tables will be created on first startup.
+---
+
+### Cloud Production Deployment
+To run in a live production environment:
+
+1. **Database (Neon):**
+   - Provision a PostgreSQL 16 project on [Neon.tech](https://neon.tech/).
+   - Copy the pooled connection string and change the prefix to `postgresql+asyncpg://`.
+   - **Important:** Ensure the URL query parameters are modified from `?sslmode=require&channel_binding=require` to **`?ssl=require`** (since the `asyncpg` driver does not recognize the other parameters).
+
+2. **Backend (Render):**
+   - Create a Web Service pointing to your repository.
+   - Set the runtime to **Docker** with **Root Directory** as `backend` and **Dockerfile Path** as `Dockerfile`.
+   - Change the **Health Check Path** to `/api/health`.
+   - Inject the environment variables (`DATABASE_URL`, `SETU_BASE_URL`, `SETU_CLIENT_ID`, `SETU_CLIENT_SECRET`, and `SETU_PRODUCT_INSTANCE_ID`). Enter these as raw plaintext without surrounding quotes.
+
+3. **Frontend (Vercel):**
+   - Deploy your project on [Vercel](https://vercel.com/) with **Root Directory** set to `frontend` and the preset as **Next.js**.
+   - Set the environment variable `NEXT_PUBLIC_API_URL` to your backend's public Render URL.
+
+---
+
+### ⚠️ Setu Production Go-Live Note
+* **Sandbox vs. Production:** Moving this application from the Setu Sandbox to live Production requires **no code changes**. The system is built dynamically; you only need to swap the client credentials on your hosting provider and point `SETU_BASE_URL` to Setu's production gateway (`https://dg.setu.co`).
+* **Onboarding & KYC:** Running the eSign flow live with real Aadhaar authentication requires completing the **KYC onboarding and organization verification process** with Setu. You must undergo official onboarding to register your product instance and acquire production API credentials before the service can process live signatures.
 
 ---
 
